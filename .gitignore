@@ -1,27 +1,81 @@
+# R session, history, and IDE state
 *.Rhistory
+.Rapp.history
 *.RData
+.RDataTmp
+.Ruserdata
+.Renviron
+.httr-oauth
 *.Rproj.user
+.Rproj.user/
+*.Rproj
 *.code-workspace
 
+# Non-package workspace directories
 LLM/
-smoke/
+/scratch/
+/smoke/
 tmp/
 
+# Package build, check, and test artifacts
 *.tar.gz
+*.tgz
+*.zip
+*.Rcheck/
+..Rcheck/
+*-Ex.R
+*-Ex.Rout
+*-Ex.pdf
+Rplots.pdf
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
 
-# compiled objects
+# Compiled objects
 src/*.o
 src/*.so
 src/*.dll
+src/*.dylib
+src/*.rds
+src-i386/
+src-x64/
 
-# tests
-
-/scratch/
-/smoke/
-
-# vignette source
+# Vignette and knitr artifacts
 inst/doc/*.tex
 inst/doc/*.Rnw
 inst/doc/*.synctex.gz
+vignettes/*.html
+vignettes/*.pdf
+*_cache/
 
+# Syncthing
+.stfolder/
+.stversions/
+.stignore
+.stglobalignore
+*.sync-conflict-*
+.syncthing.*.tmp
+~syncthing~*.tmp
+
+# Local agent, tooling, and linter caches
+.agents/
+.worktrees/
+.codegraph/
+.antigravitycli/
+.claude/
+.cursor/
+.devin/
+.omp/
+.opencode/
+.playwright-cli/
+.positai/
+.rumdl_cache/
+
+# OS and editor artifacts
 *.DS_Store
+._*
+Thumbs.db
+*~
+.*.swp
+.*.swo
+*.bak
+*.tmp
