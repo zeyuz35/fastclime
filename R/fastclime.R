@@ -1,185 +1,236 @@
-#-------------------------------------------------------------------------------#
-# Package: fastclime                                                            #
-# fastclime(): Main Function                                                    #
-# Authors: Haotian Pang, Di Qi, Han Liu and Robert Vanderbei                    #
-# Emails: <hpang@princeton.edu>, <dqi@princeton.edu>, <hanliu@princeton.edu>    #
-# and <rvdb@princeton.edu>                                                      #
-# Date: April 22nd 2016                                                         #
-# Version: 1.4.1          					                                            #
-#-------------------------------------------------------------------------------#
+# Package: fastclime
+# fastclime(): Main Function
+# Authors: Haotian Pang, Di Qi, Han Liu and Robert Vanderbei
+# Emails: <hpang@princeton.edu>, <dqi@princeton.edu>, <hanliu@princeton.edu>
+# and <rvdb@princeton.edu>
+# Date: April 22nd 2016
+# Version: 1.4.1
+
 #' The main solver for fastclime package
 #'
-#' A fast parametric simplex solver for constrained l1 minimization approach to sparse precision matrix estimation.
+#' A fast parametric simplex solver for constrained l1 minimization approach to
+#' sparse precision matrix estimation.
 #'
-#' @param x There are 2 options: (1) \code{x} is an \code{n} by \code{d} data matrix (2) a \code{d} by \code{d} sample covariance matrix. The program automatically identifies the input matrix by checking the symmetry. (\code{n} is the sample size and \code{d} is the dimension)
-#' @param lambda.min This is the smallest value of lambda you would like the solver to explore. The default value is \code{0.1}. If \code{nlambda} is large enough, the precision matrix selector function \code{\link{fastclime.selector}} will be able to find all precision matrix corresponding to all lambda values ranging from \code{1} to \code{lambda.min}.
-#' @param nlambda It is the number of the path length one would like to achieve. The default length is 50. Note if d is large and nlambda is also large, it is possible that the program will fail to allocate memory for the path.
+#' @param x Either an \code{n} by \code{d} data matrix or a \code{d} by \code{d}
+#'   sample covariance matrix. Symmetry is checked automatically to distinguish
+#'   the two (\code{n} is the sample size and \code{d} is the dimension).
+#' @param lambda.min Smallest value of lambda to explore. Defaults to
+#'   \code{0.1}. If \code{nlambda} is large enough,
+#'   \code{\link{fastclime.selector}} can recover solutions across all lambda
+#'   values from \code{1} down to \code{lambda.min}.
+#' @param nlambda Maximum path length to compute. Defaults to \code{50}.
+#' @param sparsity Logical flag indicating whether to compute per-step
+#'   off-diagonal sparsity along the path. Defaults to \code{TRUE}. Set to
+#'   \code{FALSE} to omit \code{sparsity} (returned as \code{NULL}).
+#' @param nthreads Positive integer specifying the number of threads for
+#'   column-level parallelization in the C solver. Defaults to \code{1L} (serial
+#'   execution). Uses OpenMP when compiled with OpenMP support, or POSIX threads
+#'   on Unix/macOS builds without OpenMP.
 #'
 #' @details
-#' This program uses parametric simplex linear programming method to solve CLIME (Constrained l1 Minimization Sparse Precision Matrix Estimation) problem. The solution path of the problem corresponds to the parameter in the parametric simplex method.
-#' The formulation of CLIME is given as:
-#' \deqn{\min ||\Omega||_1 \quad \mathrm{subject\ to} \quad ||\hat{\Sigma} \Omega - I||_\infty \le \lambda}
-#' where \eqn{\hat{\Sigma}} is the empirical covariance matrix and \eqn{\Omega} is the precision matrix.
+#' This program uses the parametric simplex linear programming method to solve
+#' the CLIME (Constrained l1 Minimization Sparse Precision Matrix Estimation)
+#' problem:
+#' \deqn{\min ||\Omega||_1 \quad \mathrm{subject\ to} \quad
+#'   ||\hat{\Sigma} \Omega - I||_\infty \le \lambda}
+#' where \eqn{\hat{\Sigma}} is the empirical covariance matrix and \eqn{\Omega}
+#' is the precision matrix.
 #'
 #' @note
-#' The program will stop when either the maximum number of iteration for each column \code{nlambda} is achieved or when the required \code{lambda.min} is achieved for each column. When the dimension is huge, make sure \code{nlambda} is small so that there are enough memory to allocate the solution path. \code{lambdamtx} and \code{icovlist} will be used in \code{\link{fastclime.selector}}.
+#' The solver stops when either \code{nlambda} iterations or \code{lambda.min}
+#' is reached for each column. \code{lambdamtx} and \code{icovlist} are used by
+#' \code{\link{fastclime.selector}}.
 #'
-#' @return An object with S3 class \code{"fastclime"} is returned:
-#' \item{data}{The \code{n} by \code{d} data matrix or \code{d} by \code{d} sample covariance matrix from the input}
-#' \item{cov.input}{An indicator of the sample covariance.}
-#' \item{sigmahat}{The empirical covariance of the data. If cov.input is TRUE, sigmahat = data}
-#' \item{maxnlambda}{The length of the path. If the program finds \code{lambda.min} in less than \code{nlambda} iterations for all columns, then the actual maximum length for all columns will be returned. Otherwise it equals \code{nlambda}.}
-#' \item{lambdamtx}{The sequence of regularization parameters for each column, it is a \code{nlambda} by \code{d} matrix. It will be filled with 0 when the program finds the required \code{lambda.min} value for that column. This parameter is required for \code{\link{fastclime.selector}}.}
-#' \item{icovlist}{A \code{nlambda} list of \code{d} by \code{d} precision matrices as an alternative graph path (numerical path) corresponding to \code{lambdamtx}. This parameter is also required for \code{\link{fastclime.selector}}.}
+#' @return An object with S3 class \code{"fastclime"}:
+#' \item{data}{Input \code{n} by \code{d} data matrix or \code{d} by \code{d}
+#'   sample covariance matrix.}
+#' \item{cov.input}{Indicator of whether the input was a covariance matrix.}
+#' \item{sigmahat}{Empirical covariance matrix (equals \code{data} when
+#'   \code{cov.input} is 1).}
+#' \item{maxnlambda}{Actual path length across all columns (at most
+#'   \code{nlambda}).}
+#' \item{lambdamtx}{A \code{maxnlambda} by \code{d} matrix of regularization
+#'   parameters per column, zero-padded after a column reaches
+#'   \code{lambda.min}.}
+#' \item{icovlist}{A \code{maxnlambda}-element list of \code{d} by \code{d}
+#'   precision matrices along the path.}
+#' \item{sparsity}{Numeric vector of length \code{maxnlambda} giving
+#'   off-diagonal sparsity at each path step when \code{sparsity = TRUE}, or
+#'   \code{NULL} when \code{sparsity = FALSE}.}
 #'
 #' @author
 #' Haotian Pang, Han Liu and Robert Vanderbei \cr
 #' Maintainer: Haotian Pang<hpang@princeton.edu>
 #'
 #' @references
-#' Cai, T., Liu, W., & Luo, X. (2011). A constrained \eqn{\ell_1} minimization approach to sparse precision matrix estimation. \emph{Journal of the American Statistical Association}, 106(494), 594-607. \cr
-#' Cai, T., and Liu, W. (2011). A Dantzig selector-type estimator for statistical estimation. \emph{Annals of Statistics}, 39(5).
+#' Cai, T., Liu, W., & Luo, X. (2011). A constrained \eqn{\ell_1} minimization
+#' approach to sparse precision matrix estimation. \emph{Journal of the American
+#' Statistical Association}, 106(494), 594-607. \cr
+#' Cai, T., and Liu, W. (2011). A Dantzig selector-type estimator for
+#' statistical estimation. \emph{Annals of Statistics}, 39(5).
 #'
-#' @seealso \code{\link{fastclime.generator}}, \code{\link{fastclime.plot}}, \code{\link{fastclime.selector}} and \code{\link{fastclime-package}}.
+#' @seealso \code{\link{fastclime.generator}}, \code{\link{fastclime.plot}},
+#'   \code{\link{fastclime.selector}} and \code{\link{fastclime-package}}.
 #' @examples
 #' \dontrun{
-#' #generate data
-#' L = fastclime.generator(n = 100, d = 20)
-#'
-#' #graph path estimation
-#' out1 = fastclime(L$data,0.1)
-#' out2 = fastclime.selector(out1$lambdamtx, out1$icovlist,0.2)
-#' fastclime.plot(out2$adaj)
-#'
-#' #graph path estimation using the sample covariance matrix as the input.
-#' out1 = fastclime(cor(L$data),0.1)
-#' out2 = fastclime.selector(out1$lambdamtx, out1$icovlist,0.2)
-#' fastclime.plot(out2$adaj)
+#' sim_obj <- fastclime.generator(n = 100, d = 20)
+#' fastclime_obj <- fastclime(sim_obj$data, 0.1)
+#' selector_obj <- fastclime.selector(
+#'   fastclime_obj$lambdamtx,
+#'   fastclime_obj$icovlist,
+#'   0.2
+#' )
+#' fastclime.plot(selector_obj$adaj)
 #' }
 #' @export
-fastclime <- function(x, lambda.min = 0.1, nlambda = 50) {
-  if (is.data.frame(x)) {
-    x <- data.matrix(x)
-  }
-  if (!is.matrix(x) || !is.numeric(x)) {
+fastclime <- function(
+  x,
+  lambda.min = 0.1,
+  nlambda = 50,
+  sparsity = TRUE,
+  nthreads = 1L
+) {
+  input_mat <- if (is.data.frame(x)) data.matrix(x) else x
+  if (!is.matrix(input_mat) || !is.numeric(input_mat)) {
     stop("x must be a numeric matrix or data frame")
   }
-  if (anyNA(x) || any(!is.finite(x))) {
+  if (any(!is.finite(input_mat))) {
     stop("x must not contain NA, NaN, or Inf values")
   }
-  if (nrow(x) < 2 || ncol(x) < 1) {
+  if (nrow(input_mat) < 2L || ncol(input_mat) < 1L) {
     stop("x must have at least 2 rows and 1 column")
   }
-  if (!is.numeric(lambda.min) || length(lambda.min) != 1 || lambda.min < 0) {
+  if (
+    !is.numeric(lambda.min) ||
+      length(lambda.min) != 1L ||
+      !is.finite(lambda.min) ||
+      lambda.min < 0
+  ) {
     stop("lambda.min must be a single nonnegative numeric value")
   }
-  if (!is.numeric(nlambda) || length(nlambda) != 1 || nlambda < 1) {
+  if (
+    !is.numeric(nlambda) ||
+      length(nlambda) != 1L ||
+      !is.finite(nlambda) ||
+      nlambda < 1
+  ) {
     stop("nlambda must be a single positive integer")
   }
-  nlambda <- as.integer(nlambda)
+  if (!is.logical(sparsity) || length(sparsity) != 1L || is.na(sparsity)) {
+    stop("sparsity must be a single logical value (TRUE or FALSE)")
+  }
+  if (
+    !is.numeric(nthreads) ||
+      length(nthreads) != 1L ||
+      !is.finite(nthreads) ||
+      nthreads < 1 ||
+      nthreads %% 1 != 0
+  ) {
+    stop("nthreads must be a single positive integer")
+  }
 
-  gcinfo(FALSE)
   cov.input <- 1
-  SigmaInput <- x
-  d <- dim(SigmaInput)[2]
+  sigma_input <- input_mat
 
-  if (!isSymmetric(x)) {
-    n <- dim(SigmaInput)[1]
-    SigmaInput <- cov(x) * (1 - 1 / n)
+  if (!isSymmetric(input_mat)) {
+    n_obs <- nrow(sigma_input)
+    sigma_input <- cov(input_mat) * (1 - 1 / n_obs)
     cov.input <- 0
   }
 
-  maxnlambda = 0
-  mu_input <- matrix(0, nlambda, d)
-  iicov <- matrix(0, nlambda, d * d)
-  lambdamin <- lambda.min
-
-  str = .C(
-    "parametric",
-    as.double(SigmaInput),
-    as.integer(d),
-    as.double(mu_input),
-    as.double(lambdamin),
-    as.integer(nlambda),
-    as.integer(maxnlambda),
-    as.double(iicov),
+  param_out <- .Call(
+    "C_parametric",
+    sigma_input,
+    lambda.min,
+    nlambda,
+    sparsity,
+    nthreads,
     PACKAGE = "fastclime"
   )
 
-  sigmahat <- SigmaInput
-  mu <- matrix(unlist(str[3]), nlambda, d)
-  maxnlambda <- unlist(str[6]) + 1
-  iicov <- matrix(unlist(str[7]), nlambda, d * d)
-  # keep matrix structure even when maxnlambda == 1; drop=FALSE prevents
-  # back-conversion to a vector which later breaks selector() calls.
-  mu <- mu[1:maxnlambda, , drop = FALSE]
-  icov <- list()
-
-  for (i in seq_len(maxnlambda)) {
-    icov[[i]] <- matrix(iicov[i, ], d, d)
-  }
-  #icov[maxnlambda+1]=list(icov[[maxnlambda]])
-
-  # Calculate sparsity for each matrix in the path
-  sparsity <- numeric(maxnlambda)
-  for (i in seq_len(maxnlambda)) {
-    tmp <- icov[[i]]
-    diag(tmp) <- 0
-    sparsity[i] <- sum(abs(tmp) > 1e-5) / (d * (d - 1))
-  }
-
   result <- list(
-    "data" = x,
+    "data" = input_mat,
     "cov.input" = cov.input,
-    "sigmahat" = sigmahat,
-    "maxnlambda" = maxnlambda,
-    "lambdamtx" = mu,
-    "icovlist" = icov,
-    "sparsity" = sparsity
+    "sigmahat" = sigma_input,
+    "maxnlambda" = param_out$maxnlambda,
+    "lambdamtx" = param_out$lambdamtx,
+    "icovlist" = param_out$icovlist,
+    "sparsity" = param_out$sparsity
   )
 
-  class(result) = "fastclime"
+  class(result) <- "fastclime"
   message("Done!                     \n", appendLF = FALSE)
   flush.console()
   return(result)
 }
 
+#' Print a fastclime object
+#'
+#' @param x A \code{"fastclime"} object.
+#' @param ... Unused additional arguments.
+#' @return Invisibly returns \code{x}.
 #' @export
-print.fastclime = function(x, ...) {
+print.fastclime <- function(x, ...) {
   if (x$cov.input) {
     cat("Input: The Covariance Matrix\n")
-  }
-  if (!x$cov.input) {
+  } else {
     cat("Input: The Data Matrix\n")
   }
   cat("Path length: ", x$maxnlambda, "\n", sep = "")
   cat("Graph dimension: ", ncol(x$data), "\n", sep = "")
-  cat(
-    "Sparsity range: ",
-    round(min(x$sparsity), 4),
-    " -----> ",
-    round(max(x$sparsity), 4),
-    "\n",
-    sep = ""
-  )
+  if (!is.null(x$sparsity)) {
+    cat(
+      "Sparsity range: ",
+      round(min(x$sparsity), 4),
+      " -----> ",
+      round(max(x$sparsity), 4),
+      "\n",
+      sep = ""
+    )
+  } else {
+    cat("Sparsity: not computed\n")
+  }
+  return(invisible(x))
 }
 
-
+#' Plot sparsity along a fastclime regularization path
+#'
+#' @param x A \code{"fastclime"} object.
+#' @param ... Unused additional arguments.
+#' @return Invisibly returns \code{NULL}.
 #' @export
-plot.fastclime = function(x, ...) {
+plot.fastclime <- function(x, ...) {
   # Use the first column of lambdamtx for the x-axis, as lambdas are
   # mostly synchronized in the parametric path.
-  s <- x$lambdamtx[, 1]
-  # Filter for entries where lambda > 0 and sparsity is defined (usually all)
-  valid <- s > 0
+  lambda_seq <- x$lambdamtx[, 1]
+  valid <- lambda_seq > 0
 
-  if (sum(valid) == 0) {
+  if (!any(valid)) {
     stop("No positive lambda values found to plot.")
   }
 
+  sp_valid <- if (is.null(x$sparsity)) {
+    n_dim <- ncol(x$icovlist[[1L]])
+    denom <- n_dim * (n_dim - 1)
+    if (denom == 0) {
+      numeric(sum(valid))
+    } else {
+      vapply(
+        x$icovlist[valid],
+        function(icov_mat) {
+          diag(icov_mat) <- 0
+          return(sum(abs(icov_mat) > 1e-5) / denom)
+        },
+        numeric(1L)
+      )
+    }
+  } else {
+    x$sparsity[valid]
+  }
+
   plot(
-    s[valid],
-    x$sparsity[valid],
+    lambda_seq[valid],
+    sp_valid,
     log = "x",
     xlab = "Regularization Parameter (Lambda)",
     ylab = "Sparsity Level",
@@ -187,4 +238,5 @@ plot.fastclime = function(x, ...) {
     main = "Sparsity vs. Regularization Path",
     panel.first = grid()
   )
+  return(invisible(NULL))
 }
