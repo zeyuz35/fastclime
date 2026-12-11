@@ -1,10 +1,10 @@
 #ifndef FASTCLIME_CONFIG_H
 #define FASTCLIME_CONFIG_H
 
-#define FC_MAX(x,y)  ((x) > (y) ? (x) : (y))
-#define FC_MIN(x,y)  ((x) > (y) ? (y) : (x))
-#define FC_ABS(x)    ((x) > 0   ? (x) : -(x))
-#define FC_SGN(x)    ((x) > 0   ? (1.0) : (-1.0))
+#define FC_MAX(x, y) ((x) > (y) ? (x) : (y))
+#define FC_MIN(x, y) ((x) > (y) ? (y) : (x))
+#define FC_ABS(x) ((x) > 0 ? (x) : -(x))
+#define FC_SGN(x) ((x) > 0 ? (1.0) : (-1.0))
 
 #define FC_TRUE 1
 #define FC_FALSE 0

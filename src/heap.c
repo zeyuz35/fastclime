@@ -11,7 +11,9 @@ void fc_hfall(int heapnum, int *key, int *iheap, int *heap, int cur) {
         if (child < heapnum && key[heap[child1]] < key[heap[child]]) {
             child = child1;
         }
-        if (keyheapcur0 <= key[heap[child]]) { break; }
+        if (keyheapcur0 <= key[heap[child]]) {
+            break;
+        }
         heap[cur] = heap[child];
         iheap[heap[cur]] = cur;
         cur = child;
@@ -28,7 +30,9 @@ void fc_hrise(int *key, int *iheap, int *heap, int cur) {
 
     parent = cur / 2;
     while (parent > 0) {
-        if (key[heap[parent]] <= keyheapcur0) { break; }
+        if (key[heap[parent]] <= keyheapcur0) {
+            break;
+        }
         heap[cur] = heap[parent];
         iheap[heap[cur]] = cur;
         cur = parent;

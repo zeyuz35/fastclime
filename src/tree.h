@@ -2,7 +2,7 @@
 #define FASTCLIME_TREE_H
 
 typedef struct tnode {
-    int           data;
+    int data;
     struct tnode *parent;
     struct tnode *left;
     struct tnode *right;
