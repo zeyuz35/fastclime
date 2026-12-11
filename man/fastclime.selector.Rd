@@ -10,18 +10,21 @@ Select the precision matrix and solution path for a given parameter lambda
 }
 
 \usage{
-fastclime.selector(lambdamtx, icovlist, lambda)
+fastclime.selector(lambdamtx, icovlist, lambda, adaj = TRUE)
 }
 
 \arguments{
   \item{lambdamtx}{
-The sequence of regularization parameters for each column, it is a \code{nlambda} by \code{d} matrix.}
+The sequence of regularization parameters for each column, it is a \code{maxnlambda} by \code{d} matrix.}
 
   \item{icovlist}{
-A \code{nlambda} list of \code{d} by \code{d} precision matrices as an alternative graph path (numerical path) corresponding to \code{lambdamtx}. 
+A \code{maxnlambda} list of \code{d} by \code{d} precision matrices as an alternative graph path (numerical path) corresponding to \code{lambdamtx}. 
 }
   \item{lambda}{
 The user specified parameter lambda. The function will return the solution path corresponding to this value. Note \code{lambda} has to be larger than or equal to \code{lambda.min} input in fastclime.
+}
+  \item{adaj}{
+Logical flag indicating whether to construct the sparse adjacency matrix \code{adaj} and compute \code{sparsity}. Defaults to \code{TRUE}. Set to \code{FALSE} to skip sparse matrix construction (returning \code{adaj = NULL} and \code{sparsity = NULL}).
 }
 }
 

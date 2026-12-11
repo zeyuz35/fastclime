@@ -11,26 +11,25 @@
 #' @description Plots the estimated precision matrix as a graph
 #' @export
 
-fastclime.plot = function(
+fastclime.plot <- function(
   G,
   epsflag = FALSE,
   graph.name = "default",
   cur.num = 1,
   location = NULL
 ) {
-  gcinfo(FALSE)
-  if (missing(location)) {
-    location = getwd()
+  if (is.null(location)) {
+    location <- getwd()
   }
-  diag(G) = 0
-  g = graph_from_adjacency_matrix(
+  diag(G) <- 0
+  g <- graph_from_adjacency_matrix(
     as.matrix(G != 0),
     mode = "undirected",
     diag = FALSE
   )
-  layout.grid = layout_with_fr(g)
+  layout.grid <- layout_with_fr(g)
 
-  if (epsflag == TRUE) {
+  if (isTRUE(epsflag)) {
     postscript(
       file.path(
         location,
@@ -39,8 +38,12 @@ fastclime.plot = function(
       width = 8.0,
       height = 8.0
     )
+    on.exit(dev.off(), add = TRUE)
+    par(mfrow = c(1, 1))
+  } else {
+    old_par <- par(mfrow = c(1, 1))
+    on.exit(par(old_par), add = TRUE)
   }
-  par(mfrow = c(1, 1))
   plot(
     g,
     layout = layout.grid,
@@ -49,7 +52,5 @@ fastclime.plot = function(
     vertex.size = 2,
     vertex.label = NA
   )
-  rm(g, location)
-
-  if (epsflag == TRUE) dev.off()
+  return(invisible(NULL))
 }

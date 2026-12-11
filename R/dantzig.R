@@ -40,10 +40,11 @@ dantzig <- function(X, y, lambda = 0.01, nlambda = 50) {
   BETA0 <- matrix(0, d0, nlambda)
   lambdalist <- matrix(0, nlambda, 1)
 
-  X2 = crossprod(X)
-  Xy = crossprod(X, y)
+  X2 <- crossprod(X)
+  Xy <- crossprod(X, y)
+  validn <- 0L
 
-  str = .C(
+  str <- .C(
     "dantzig",
     as.double(X2),
     as.double(Xy),
@@ -52,20 +53,17 @@ dantzig <- function(X, y, lambda = 0.01, nlambda = 50) {
     as.double(lambda),
     as.integer(nlambda),
     as.double(lambdalist),
+    as.integer(validn),
     PACKAGE = "fastclime"
   )
 
   rm(X2, Xy)
   BETA0 <- matrix(unlist(str[3]), d0, nlambda)
   lambdalist <- unlist(str[7])
+  validn <- unlist(str[8])
 
-  validn <- sum(lambdalist > 0)
-
-  BETA0 <- BETA0[, 1:validn]
-
-  final_lambda <- lambdalist[validn]
-
-  lambdalist <- lambdalist[1:validn]
+  BETA0 <- BETA0[, seq_len(validn), drop = FALSE]
+  lambdalist <- lambdalist[seq_len(validn)]
   result <- list(
     "X" = X,
     "y" = y,
@@ -76,7 +74,7 @@ dantzig <- function(X, y, lambda = 0.01, nlambda = 50) {
     "lambdalist" = lambdalist
   )
 
-  class(result) = "dantzig"
+  class(result) <- "dantzig"
   message("Done!                     \n", appendLF = FALSE)
   flush.console()
 
