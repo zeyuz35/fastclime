@@ -4,55 +4,22 @@
 
 ```bash
 devtools::test()                          # All tests
-devtools::test(filter = "cvxr")           # CVXR vanilla tests
-devtools::test(filter = "variants")       # BK17/ZKL15 variant tests
-devtools::test(filter = "memory")         # Memory regression tests
-R CMD check --as-cran .                  # Full check
+devtools::test(filter = "cvxr")           # CVXR ground-truth parity
+devtools::test(filter = "memory")         # Memory and threading tests
+R CMD check --as-cran .                   # Full package check
 ```
 
-## Test Tolerances
+## Test Layout (SSOT)
 
-| Check | Tolerance |
-|-------|-----------|
-| Diagonal values | `0.2` |
-| Numerical results | `1e-6` |
-| Matrix symmetry | `1e-12` |
+- `setup.R` — CVXR ground-truth `CLIME_CVXR()` helper (centered ML covariance, `CVXR::psolve()`).
+- `test-fastclime.R` — Generator topology/identity oracles, orthogonal `dantzig` hand oracle, `dantzig` and `fastclime` LP feasibility, `fastclime.selector` symmetrization/adjacency hand oracle, `fastlp` and `paralp` hand oracles.
+- `test-memory-threading.R` — Closed-form diagonal inverse, early-stopping memory bound, carry-forward, `nlambda = 1L`, `data.frame`/integer inputs, C sparsity formula oracle, `sparsity = FALSE`, `adaj = FALSE`, single-row selector regression, and `nthreads` serial-vs-parallel parity.
+- `test-cvxr-parity.R` — Ground-truth parity against `CLIME_CVXR` (Frobenius relative error < 0.15, correlation > 0.95).
+- `test-input-validation.R` — `dantzig.selector` exact index oracle and representative input guards for `dantzig`, `fastlp`, `paralp`, `fastclime`, and `fastclime.selector`.
+- `test-methods.R` — S3 `print`/`plot` methods for `"sim"` and `"fastclime"`, plus `fastclime.plot()` direct rendering and `.eps` output.
 
-## Key Fixtures
+## Conventions
 
-- `stockdata` — built-in dataset: `dim=c(1258, 452)`, `info` length=1356
-- `fastclime.generator()`, `dantzig.generator()` — synthetic data generators
-
-## Test Files
-
-### test-memory.R
-
-Verifies `free(): invalid pointer` regression is fixed. Previously, repeated invocations of fastclime on the same data triggered a memory bug in link pointer cleanup. The test runs fastclime twice on identical data and asserts no crash occurs.
-
-### test-fastclime-core.R
-
-Tests print/plot methods, fastclime.selector functionality, and parametric solver on identity covariance.
-
-### test-cvxr-parity.R
-
-Ground truth tests verifying fastclime C implementation produces results consistent with CVXR reference implementation. See `setup.R` for CVXR functions.
-
-**Tolerances:**
-- Frobenius relative error < 0.15
-- Correlation > 0.95
-
-### test-cvxr-variants.R
-
-Tests for BK17 and ZKL15 CLIME variants:
-- BK17 CVXR variant (`QLASSO.Hessian.Omega.BK17.CLIME`)
-- ZKL15 CVXR variant (`QLASSO.Hessian.Omega.ZKL15.CLIME`)
-- fastclime.BK17 implementation
-- fastclime.ZKL15 implementation
-
-Ground truth sources: `scratch/CLIME_CVXR_BK17.R` and `scratch/CLIME_CVXR_ZKL15.R`
-
-## Notes
-
-- Uses testthat edition 3
-- CVXR ground truth functions live in `setup.R`
-- CV wrapper testing via `scratch/` scripts, not unit tests
+- Edition 3 (`Config/testthat/edition: 3` in `DESCRIPTION`).
+- Use `withr::local_seed(27935248)` (incrementing by 1 if multiple seeds are needed) and `withr::local_pdf(NULL)` for base-graphics tests.
+- Name fixture objects `<class>_obj` (avoid `fit`).

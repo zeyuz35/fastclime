@@ -1,66 +1,96 @@
-test_that("dantzig.selector edge cases and errors", {
+test_that("dantzig.selector selects exact columns and guards dimensions", {
   lambdalist <- c(0.5, 0.4, 0.3, 0.2, 0.1)
   BETA0 <- matrix(1:20, nrow = 4, ncol = 5)
 
-  # Invalid dimensions
   expect_error(
     dantzig.selector(lambdalist, matrix(1:16, 4, 4), 0.2),
     "BETA0 and lambdalist dimensions are incompatible"
   )
 
-  # Lambda greater than max available (gets the sparsest one, at index 1)
-  res_max <- dantzig.selector(lambdalist, BETA0, 0.6)
-  expect_equal(res_max, BETA0[, 1])
-
-  # Lambda matching exactly
-  res_exact <- dantzig.selector(lambdalist, BETA0, 0.3)
-  expect_equal(res_exact, BETA0[, 3])
-
-  # Lambda between values
-  res_between <- dantzig.selector(lambdalist, BETA0, 0.35)
-  expect_equal(res_between, BETA0[, 3])
+  # Above max lambda returns sparsest column (index 1).
+  expect_equal(dantzig.selector(lambdalist, BETA0, 0.6), BETA0[, 1])
+  # Exact match returns matching column.
+  expect_equal(dantzig.selector(lambdalist, BETA0, 0.3), BETA0[, 3])
+  # Between grid values returns first column with lambda <= target.
+  expect_equal(dantzig.selector(lambdalist, BETA0, 0.35), BETA0[, 3])
+  # Below min lambda returns densest column (index 5).
+  expect_equal(dantzig.selector(lambdalist, BETA0, 0.05), BETA0[, 5])
 })
 
-test_that("paralp/fastlp validate NA/Inf inputs", {
-  A = matrix(c(-1, -1, 0, 1, -2, 1), nrow = 3)
-  b_lp = c(-1, -2, 1)
-  c_lp = c(-2, 3)
+test_that("dantzig validates dimensions and non-finite inputs", {
+  X <- diag(4)
+  expect_error(dantzig(X, c(1, 2, 3)), "length\\(y\\) must equal nrow\\(X\\)")
 
-  # NA in obj
-  c_na <- c_lp
-  c_na[1] <- NA
-  expect_error(fastlp(c_na, A, b_lp), "obj must be a finite numeric vector")
+  X_na <- X
+  X_na[1, 1] <- NA
   expect_error(
-    paralp(c_na, A, b_lp, c_lp, b_lp),
+    dantzig(X_na, rep(1, 4)),
+    "X and y must not contain NA, NaN, or Inf values"
+  )
+})
+
+test_that("fastlp and paralp validate finiteness, dimensions, and signs", {
+  A <- matrix(c(-1, -1, 0, 1, -2, 1), nrow = 3)
+  b_lp <- c(-1, -2, 1)
+  c_lp <- c(-2, 3)
+
+  expect_error(
+    fastlp(c(NA, 3), A, b_lp),
     "obj must be a finite numeric vector"
   )
-
-  # Inf in mat
   A_inf <- A
   A_inf[1, 1] <- Inf
-  expect_error(fastlp(c_lp, A_inf, b_lp), "mat must be a finite numeric matrix")
   expect_error(
-    paralp(c_lp, A_inf, b_lp, c_lp, b_lp),
+    paralp(c_lp, A_inf, b_lp, c(1, 1), c(1, 1, 1)),
     "mat must be a finite numeric matrix"
   )
 
-  # Negative perturbation vector in paralp
+  expect_error(fastlp(c_lp, A, c(-1, -2)), "Dimensions do not match!")
   expect_error(
-    paralp(c_lp, A, b_lp, c(-1, 1), b_lp),
+    paralp(c_lp, A, b_lp, c(1, 1), c(1, 1)),
+    "Dimensions do not match!"
+  )
+
+  # Isolate obj_bar < 0 and rhs_bar < 0 guards independently.
+  expect_error(
+    paralp(c_lp, A, b_lp, c(-1, 1), c(1, 1, 1)),
     "The perturbation vector obj_bar and rhs_bar must be nonnegative"
   )
   expect_error(
-    paralp(c_lp, A, b_lp, c_lp, c(-1, 1, 1)),
+    paralp(c_lp, A, b_lp, c(1, 1), c(-1, 1, 1)),
     "The perturbation vector obj_bar and rhs_bar must be nonnegative"
   )
 })
 
-test_that("fastclime validates inputs", {
-  set.seed(42)
-  X <- matrix(rnorm(100), 10, 10)
+test_that("fastclime and fastclime.selector validate inputs and flags", {
+  Sigma <- diag(4)
+  Sigma_na <- Sigma
+  Sigma_na[1, 1] <- NA
 
-  # NA in data matrix
-  X_na <- X
-  X_na[1, 1] <- NA
-  expect_error(fastclime(X_na), "x must not contain NA, NaN, or Inf values")
+  expect_error(
+    fastclime(Sigma_na),
+    "x must not contain NA, NaN, or Inf values"
+  )
+  expect_error(
+    fastclime(Sigma, sparsity = NA),
+    "sparsity must be a single logical"
+  )
+  expect_error(
+    fastclime(Sigma, nthreads = 0),
+    "nthreads must be a single positive integer"
+  )
+  expect_error(
+    fastclime(Sigma, nthreads = 1.5),
+    "nthreads must be a single positive integer"
+  )
+
+  expect_error(
+    fastclime.selector(
+      matrix(0.5, nrow = 1, ncol = 2),
+      list(diag(2)),
+      0.2,
+      adaj = NA
+    ),
+    "adaj must be a single logical"
+  )
 })
