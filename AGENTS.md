@@ -2,14 +2,6 @@
 
 R package for sparse precision matrix estimation via parametric simplex method.
 
-## AI Workflow
-
-**First**: Read `.agents/AGENTS.md` and `.agents/journal/` to understand repository state.
-
-**After work**: Update `.agents/journal/` with progress.
-
----
-
 ## Verification Protocol
 
 **CVXR ground truth implementations:**
@@ -52,7 +44,6 @@ Each subdirectory has its own `AGENTS.md` with specialized guidance:
 - **[scratch/](scratch/AGENTS.md)** — development scripts
 - **[smoke/](smoke/AGENTS.md)** — parity reference scripts
 - **[data/](data/AGENTS.md)** — package data
-- **[.agents/](.agents/AGENTS.md)** — AI agent workflow
 
 ---
 
