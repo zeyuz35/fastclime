@@ -39,14 +39,6 @@ src/*.rds
 src-i386/
 src-x64/
 
-# Vignette and knitr artifacts
-inst/doc/*.tex
-inst/doc/*.Rnw
-inst/doc/*.synctex.gz
-vignettes/*.html
-vignettes/*.pdf
-*_cache/
-
 # Syncthing
 .stfolder/
 .stversions/
